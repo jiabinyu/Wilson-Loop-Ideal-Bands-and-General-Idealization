@@ -1,0 +1,42 @@
+target_choice=1 #useless
+initial_choice=1 #useless
+theta_degree=1.05 #useless
+w0=88 #useless
+w1=110 #useless
+
+criteriion=0.99
+
+full_smooth_check=false
+TR_check=true
+#flow_choice=2
+
+rate_adjusting_scale=0.002
+
+set_up_file="/blue/yujiabin/yujiabin/ideal_Z2_bands/Julia_tMoTe2_flows/tMoTe2_3.89deg_data_5bands_from_10bands.h5"
+set_up_file_label=${set_up_file%.h5*}
+set_up_file_label=${set_up_file_label##*/}
+
+for flow_choice in $(seq 2 1 2); do
+    for L in $(seq 60 10 60); do
+        for dtscale in $(seq 0.009 1 0.009); do
+            for R_cutoff_in_aM1_norm in $(seq 5 5 5); do
+                jobname="${L}_${dtscale}_${R_cutoff_in_aM1_norm}"
+                time_limit="20:00:00"
+                number_of_nodes=1
+                cpu_per_node=4
+                mem_total="20G"
+                HFfilesfolder="/blue/yujiabin/yujiabin/ideal_Z2_bands/QG_Flow" #path of the folder of the flow codes
+
+                runfoldername="${set_up_file_label}_Flow_${flow_choice}_L_${L}_dtscale_${dtscale}_R_cutoff_${R_cutoff_in_aM1_norm}aM1norm_fullsmooth_${full_smooth_check}"
+                mkdir $runfoldername
+
+
+                cd $runfoldername
+                bash "$HFfilesfolder/gen_batch_file_HF" $jobname $time_limit $number_of_nodes $cpu_per_node $mem_total $HFfilesfolder  > batch_file
+                bash "$HFfilesfolder/gen_parameter_setup" $L $dtscale "$HFfilesfolder" $criteriion $R_cutoff_in_aM1_norm $theta_degree $w0 $w1 $target_choice $initial_choice "$full_smooth_check" $flow_choice "${set_up_file}" "$TR_check" $rate_adjusting_scale > Parameters.jl
+                sbatch batch_file
+                cd ..
+            done
+        done
+    done 
+done
